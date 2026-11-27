@@ -218,6 +218,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:8765;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -234,6 +235,8 @@ ALLOWED_ORIGINS: "https://dm.example.com"
 ```
 
 然后 `docker compose up -d` 重建。
+
+> **宝塔面板用户**：在「网站 → 设置 → 反向代理」里确认目标 URL 是 `http://127.0.0.1:8765`，并补上 `proxy_set_header Host $host;` 与 `proxy_set_header X-Forwarded-Host $host;`（以及 `X-Forwarded-Proto $scheme`）。否则后端看到的 Host 会是 `127.0.0.1:8765`，首次 setup 会报「请求来源不被允许（CSRF 校验失败）」。若暂时无法修改反代，也可先在环境变量里加 `ALLOWED_ORIGINS: "https://你的域名"` 作为临时方案。
 
 **安全提醒**
 
@@ -354,6 +357,9 @@ WebAuthn 要求访问域名稳定：RP ID 取自当前访问的 Host。请始终
 
 **Q：Docker 里登录后马上掉线？**
 走 HTTPS 反代时没开 `COOKIE_SECURE=1` 会导致 Cookie 不发送；同时确认 `TRUST_PROXY=1` 已开。
+
+**Q：反代后首次 setup 报「请求来源不被允许（CSRF 校验失败）」？**
+浏览器发来的 `Origin` 是 `https://你的域名`，但反代把后端看到的 `Host` 改成了 `127.0.0.1:8765`，服务端判定为不同源。请在反代里透传 `Host $host`、`X-Forwarded-Host $host` 和 `X-Forwarded-Proto $scheme`；新版在 `TRUST_PROXY=1` 时会读取 `X-Forwarded-Host`。临时方案是设置 `ALLOWED_ORIGINS: "https://你的域名"`。被拒绝时容器日志会打印 `Origin` 与对外 `Host`，方便核对。
 
 **Q：有现成的 Docker 镜像吗？**
 有。GitHub Actions 在推送到 `main` 或打 `v*` 标签后会自动构建 `linux/amd64` / `linux/arm64` 镜像并发布到 GHCR：`ghcr.io/crayonxiaoxin/domain-manager:latest`。用上面的 `docker-compose.ghcr.yml` 或 `docker run` 即可直接启动，无需克隆仓库。若包显示为私有，在 GHCR 包设置里改为 Public。

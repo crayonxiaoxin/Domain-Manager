@@ -218,6 +218,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:8765;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -234,6 +235,8 @@ ALLOWED_ORIGINS: "https://dm.example.com"
 ```
 
 Then recreate the container with `docker compose up -d`.
+
+> **BT Panel (宝塔) users**: under **Site → Settings → Reverse Proxy**, make sure the target URL is `http://127.0.0.1:8765` and add `proxy_set_header Host $host;`, `proxy_set_header X-Forwarded-Host $host;`, and `proxy_set_header X-Forwarded-Proto $scheme;`. Otherwise the backend sees `127.0.0.1:8765` as the Host and the first setup will fail with "request origin not allowed (CSRF check failed)". If you cannot change the proxy yet, set `ALLOWED_ORIGINS: "https://your-domain.com"` as a temporary workaround.
 
 **Security notes**
 
@@ -354,6 +357,9 @@ The first is the contract price in its original currency, and the second is a ba
 
 **Q: I log in inside Docker and get signed out immediately?**
 When using an HTTPS reverse proxy without `COOKIE_SECURE=1`, the cookie will not be sent. Also confirm `TRUST_PROXY=1` is enabled.
+
+**Q: After enabling the reverse proxy, first setup says "request origin not allowed (CSRF check failed)"?**
+The browser sends `Origin: https://your-domain.com`, but the proxy rewrites the `Host` seen by the backend to `127.0.0.1:8765`, so the server treats them as different origins. Pass through `Host $host`, `X-Forwarded-Host $host`, and `X-Forwarded-Proto $scheme` in the proxy config. Newer images read `X-Forwarded-Host` when `TRUST_PROXY=1`. As a temporary workaround, set `ALLOWED_ORIGINS: "https://your-domain.com"`. On rejection, the container log prints the received `Origin` and the public `Host` for comparison.
 
 **Q: Is there a prebuilt Docker image?**
 Yes. GitHub Actions automatically builds `linux/amd64` / `linux/arm64` images and publishes them to GHCR on every push to `main` or `v*` tag: `ghcr.io/crayonxiaoxin/domain-manager:latest`. Use the `docker-compose.ghcr.yml` above or the `docker run` command to start instantly without cloning the repository. If the package shows as private, change its visibility to Public in the GHCR package settings.

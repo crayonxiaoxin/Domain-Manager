@@ -193,6 +193,19 @@ class Handler(BaseHTTPRequestHandler):
                 return forwarded.split(",")[0].strip()
         return self.client_address[0] if self.client_address else "unknown"
 
+    def _public_host(self) -> str:
+        """对外可见的 Host：反代场景优先信任 X-Forwarded-Host。
+
+        只有在 TRUST_PROXY=1（明确信任反代）时才读取该头；直接暴露服务时
+        仍使用原始 Host，避免攻击者伪造公网域名绕过 CSRF 校验。
+        """
+        host = self.headers.get("Host", "").strip()
+        if os.environ.get("TRUST_PROXY") == "1":
+            forwarded = self.headers.get("X-Forwarded-Host", "").split(",")[0].strip()
+            if forwarded:
+                host = forwarded
+        return host
+
     def _session_token(self) -> Optional[str]:
         return auth.parse_cookie(self.headers.get("Cookie")).get(auth.COOKIE_NAME)
 
@@ -211,12 +224,13 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def _webauthn_context(self) -> Tuple[str, str]:
-        """按当前请求计算 (rp_id, origin)，只信任 Host 头，不接受客户端传值。
+        """按当前请求计算 (rp_id, origin)，不接受客户端传值。
 
-        Host 头由浏览器/反代设置，WebAuthn 的 RP ID 必须是其有效域名部分。
+        默认使用 Host；TRUST_PROXY=1 时优先使用 X-Forwarded-Host，
+        否则反代后的 RP ID 会变成 127.0.0.1:8765 导致 Passkey 失效。
         ALLOWED_ORIGINS 不参与 RP ID（那是 CSRF 白名单，不是 WebAuthn 身份）。
         """
-        host = self.headers.get("Host", "").strip()
+        host = self._public_host()
         if not host or ":" not in host:
             # 无端口时也要能工作
             pass
@@ -242,13 +256,15 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if not origin:
             return True
-        host = self.headers.get("Host", "")
+        host = self._public_host()
         expected = {f"http://{host}", f"https://{host}"}
         for extra in os.environ.get("ALLOWED_ORIGINS", "").split(","):
             if extra.strip():
                 expected.add(extra.strip())
         if origin.rstrip("/") in expected:
             return True
+        # 只打印来源与对外 Host，便于排查反代未透传 Host / X-Forwarded-Host 的情况。
+        print(f"[CSRF 拒绝] Origin={origin}, 对外 Host={host}, 允许={sorted(expected)}", flush=True)
         self._send_json({"error": "请求来源不被允许（CSRF 校验失败）"}, 403)
         return False
 
