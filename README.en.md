@@ -236,7 +236,7 @@ ALLOWED_ORIGINS: "https://dm.example.com"
 
 Then recreate the container with `docker compose up -d`.
 
-> **BT Panel (宝塔) users**: under **Site → Settings → Reverse Proxy**, make sure the target URL is `http://127.0.0.1:8765` and add `proxy_set_header Host $host;`, `proxy_set_header X-Forwarded-Host $host;`, and `proxy_set_header X-Forwarded-Proto $scheme;`. Otherwise the backend sees `127.0.0.1:8765` as the Host and the first setup will fail with "request origin not allowed (CSRF check failed)". If you cannot change the proxy yet, set `ALLOWED_ORIGINS: "https://your-domain.com"` as a temporary workaround.
+> **BT Panel (宝塔) users**: under **Site → Settings → Reverse Proxy**, make sure the target URL is `http://127.0.0.1:8765`. The default BT template often hardcodes `proxy_set_header Host 127.0.0.1;` — change that line to `proxy_set_header Host $host;` and add `proxy_set_header X-Forwarded-Host $host;` plus `proxy_set_header X-Forwarded-Proto $scheme;`. Otherwise the backend sees `127.0.0.1` as the Host and the first setup will fail with "request origin not allowed (CSRF check failed)". If you cannot change the proxy yet, set `ALLOWED_ORIGINS: "https://your-domain.com"` as a temporary workaround.
 
 **Security notes**
 

@@ -236,7 +236,7 @@ ALLOWED_ORIGINS: "https://dm.example.com"
 
 然后 `docker compose up -d` 重建。
 
-> **宝塔面板用户**：在「网站 → 设置 → 反向代理」里确认目标 URL 是 `http://127.0.0.1:8765`，并补上 `proxy_set_header Host $host;` 与 `proxy_set_header X-Forwarded-Host $host;`（以及 `X-Forwarded-Proto $scheme`）。否则后端看到的 Host 会是 `127.0.0.1:8765`，首次 setup 会报「请求来源不被允许（CSRF 校验失败）」。若暂时无法修改反代，也可先在环境变量里加 `ALLOWED_ORIGINS: "https://你的域名"` 作为临时方案。
+> **宝塔面板用户**：在「网站 → 设置 → 反向代理」里确认目标 URL 是 `http://127.0.0.1:8765`。宝塔默认模板常写死 `proxy_set_header Host 127.0.0.1;`，这一行必须改成 `proxy_set_header Host $host;`，并补上 `proxy_set_header X-Forwarded-Host $host;` 与 `proxy_set_header X-Forwarded-Proto $scheme;`。否则后端看到的 Host 会是 `127.0.0.1`，首次 setup 会报「请求来源不被允许（CSRF 校验失败）」。若暂时无法修改反代，也可先在环境变量里加 `ALLOWED_ORIGINS: "https://你的域名"` 作为临时方案。
 
 **安全提醒**
 
