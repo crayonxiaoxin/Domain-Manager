@@ -1,8 +1,61 @@
-# 域名管理系统（Domain Manager）
+<div align="center">
 
-一个自托管优先、零第三方依赖的域名资产管理台账。集中管理散落在各注册商 / 托管平台的域名，自动采集到期日、SSL 证书与 DNS 状态，按节点发送续费提醒，并记录关键字段变更历史。数据始终存放在你自己的机器或服务器上，不经过任何第三方服务。
+# Domain Manager · 域名资产台
 
-后端是 Python 标准库写的单文件 HTTP 服务 + SQLite，前端是原生 HTML/CSS/JS。**不需要 pip 安装任何包**，Python 3.10+ 即可运行。
+**自托管优先、零第三方依赖的域名资产管理台账。**
+
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-green.svg)](#八技术栈)
+[![Docker](https://img.shields.io/badge/Docker-ready-blue.svg)](#二docker-部署推荐)
+[![i18n](https://img.shields.io/badge/i18n-简中%20%2F%20繁中%20%2F%20EN-purple.svg)](#功能一览)
+
+</div>
+
+集中管理散落在各注册商 / 托管平台的域名，自动采集到期日、SSL 证书与 DNS 状态，按节点发送续费提醒，并记录关键字段的变更历史。**数据始终存放在你自己的机器或服务器上，不经过任何第三方服务。**
+
+后端是 Python 标准库写的 HTTP 服务 + SQLite，前端是原生 HTML / CSS / JS，**不需要 `pip install` 任何包**，Python 3.10+ 即可运行。
+
+---
+
+## 📸 界面预览
+
+> 以下截图使用**完全虚构的脱敏数据**（IANA 保留的 `example.*` 域名与示例注册商），不含任何真实域名信息。
+
+| 总览面板（浅色） | 域名列表（含双币种价格） |
+| :---: | :---: |
+| ![总览面板](docs/screenshots/dashboard.png) | ![域名列表](docs/screenshots/domains.png) |
+
+| 设置 · 汇率换算 | 总览面板（暗色） |
+| :---: | :---: |
+| ![汇率换算设置](docs/screenshots/settings-fx.png) | ![暗色主题](docs/screenshots/dashboard-dark.png) |
+
+---
+
+## ✨ 为什么选择本项目
+
+- **零依赖、可审计**：后端只用 Python 标准库，TOTP、二维码、汇率换算、WebAuthn/Passkey 验签全部自实现。代码量可控，安全边界清晰，不引入供应链风险。
+- **数据真正属于你**：域名与凭证都落在本地 SQLite 与 JSON 文件里，默认不联网；联网采集、汇率、通知都是可关闭的可选项。
+- **提醒精准不打扰**：到期只在 30/15/7/3/1 天节点提醒一次，过期只提醒一次，已放弃与仅 SSL 域名自动静默，避免每日轰炸。
+- **安全不靠"用户名"**：PBKDF2 密码 + 登录限流 + HttpOnly Cookie + Origin 校验，并可选 TOTP 两步验证与 Passkey 无密码登录（纯标准库实现）。
+- **开箱即用的运维体验**：响应式布局、三语切换、亮暗主题、UTC+8 默认、完整 JSON 备份恢复、Docker 一键部署。
+
+---
+
+## 📑 目录
+
+- [功能一览](#功能一览)
+- [一、本地快速开始](#一本地快速开始)
+- [二、Docker 部署（推荐）](#二docker-部署推荐)
+- [三、公网部署（HTTPS 反向代理）](#三公网部署https-反向代理)
+- [四、配置说明](#四配置说明)
+- [五、备份与恢复](#五备份与恢复)
+- [六、常见问题](#六常见问题)
+- [七、数据来源与版权说明](#七数据来源与版权说明)
+- [八、技术栈](#八技术栈)
+- [九、目录结构](#九目录结构)
+- [十、贡献](#十贡献)
+- [十一、许可证](#十一许可证)
 
 ---
 
@@ -11,7 +64,7 @@
 | 模块 | 能力 |
 | --- | --- |
 | 总览 | 域名总数、即将到期、已过期、SSL 告警、年度成本（可选按基准币种估算，并保留原币明细）、分组 / 注册商分布、即将到期列表、最近异动与通知 |
-| 域名列表 | 多条件筛选、高级筛选、自定义视图、批量编辑 / 删除、排序；点击域名复制、点击图标新窗口打开 |
+| 域名列表 | 多条件筛选、高级筛选、自定义视图、批量编辑 / 删除、到期 / SSL 到期 / 价格 / 域名排序；点击域名复制、点击图标新窗口打开 |
 | 采集 | RDAP → WHOIS 自动降级，SSL 证书、DNS / HTTP 健康检查；支持 doma.in（cctld）专用 RDAP 与 FurryBox 专用 WHOIS |
 | 提醒 | 到期 30/15/7/3/1 节点提醒，SSL 同节点，过期只提醒一次；支持域名级自定义提醒天数；邮件 / Telegram / Webhook |
 | 导入导出 | CSV 导入（中英文表头、UTF-8/GBK、带币种符号）、导出全部字段；Cloudflare / DNSHE 注册商 API 同步 |
@@ -33,6 +86,7 @@
 ### 启动
 
 ```bash
+git clone <你的仓库地址> domain-manager
 cd domain-manager
 python3 server.py
 ```
@@ -372,8 +426,40 @@ domain-manager/
 ├── webauthn.py        # 纯标准库 WebAuthn：CBOR 解码、ES256/RS256 验签、结构校验
 ├── qrcode.py          # 纯标准库二维码生成（TOTP 密钥扫码）
 ├── static/            # 前端页面、样式、脚本、多语言、品牌图标 logo.svg
-├── data/              # 运行时数据（数据库 / 配置 / 会话 / 汇率缓存），需持久化
+├── docs/screenshots/  # README 用脱敏截图
+├── data/              # 运行时数据（数据库 / 配置 / 会话 / 汇率缓存），需持久化，已 gitignore
 ├── Dockerfile
 ├── docker-compose.yml
+├── LICENSE            # MIT 许可证
 └── README.md
 ```
+
+---
+
+## 十、贡献
+
+欢迎通过 Issue 与 Pull Request 参与改进。提交前请注意：
+
+- **保持零依赖**：后端新增能力优先用 Python 标准库实现；若确需第三方库，请在 Issue 中先说明理由。
+- **安全相关改动**：认证、会话、WebAuthn、加密相关代码请附测试或验证方式，避免引入回归。
+- **前端改动**：新增文案需同步补齐简中 / 繁中 / 英文三语（`static/i18n.js`）。
+- **本地验证**：提交前运行 `python3 -m py_compile *.py` 与 `node --check static/app.js`，并确认健康检查 `/api/health` 正常。
+- **不要提交敏感数据**：`data/` 已在 `.gitignore` 中，请勿提交真实域名、密码、令牌或截图。README 截图请使用脱敏数据。
+
+功能建议、Bug 反馈与文档改进同样欢迎。
+
+---
+
+## 十一、许可证
+
+本项目采用 [MIT License](LICENSE) 开源，可自由使用、修改与分发，仅需保留版权声明。
+
+界面字体 Space Grotesk 采用 SIL Open Font License 1.1；品牌图标与内联功能图标为本项目原创。外部数据源的版权与条款见[第七章](#七数据来源与版权说明)。
+
+---
+
+<div align="center">
+
+**如果本项目对你有帮助，欢迎 Star ⭐ 支持。**
+
+</div>
