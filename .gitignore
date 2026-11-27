@@ -1,0 +1,21 @@
+# 运行时数据：含密码哈希、会话令牌、域名业务数据、汇率缓存，绝不入库
+data/
+
+# Python 字节码与缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 本机系统与编辑器文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 日志与临时文件
+*.log
+*.tmp
+*.bak

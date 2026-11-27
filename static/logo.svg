@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Domain Manager">
+  <title>Domain Manager</title>
+  <rect width="48" height="48" rx="11" fill="#fbbf24"/>
+  <path fill="#1c1c1e" fill-rule="evenodd" d="M14 11H24a13 13 0 0 1 0 26H14V11ZM21 18H24a6 6 0 0 1 0 12H21V18Z"/>
+  <circle cx="39" cy="37" r="3.6" fill="#1c1c1e"/>
+</svg>
