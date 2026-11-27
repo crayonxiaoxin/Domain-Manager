@@ -17,6 +17,7 @@ services:
       # 可选：额外的 Origin 白名单（逗号分隔），默认只允许同源
       # ALLOWED_ORIGINS: "https://your-domain.com"
     volumes:
+      # 镜像启动时会尝试把该目录 chown 给 UID/GID 10001；若宿主机文件系统不支持，请手动 chown -R 10001:10001 ./data
       - ./data:/app/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)"]

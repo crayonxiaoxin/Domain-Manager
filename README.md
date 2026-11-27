@@ -131,7 +131,7 @@ python3 server.py
 
 ## 二、Docker 部署（推荐）
 
-项目自带 `Dockerfile` 与 `docker-compose.yml`，镜像基于 `python:3.13-slim`，以非 root 用户运行。同时通过 GitHub Actions 自动构建并发布镜像到 GitHub Container Registry（GHCR），支持 `linux/amd64` 与 `linux/arm64`。
+项目自带 `Dockerfile` 与 `docker-compose.yml`，镜像基于 `python:3.13-slim`。启动时会自动修正挂载目录权限，再降权到非 root 用户运行。同时通过 GitHub Actions 自动构建并发布镜像到 GitHub Container Registry（GHCR），支持 `linux/amd64` 与 `linux/arm64`。
 
 ### 使用已发布镜像（最快，无需克隆仓库）
 
@@ -358,6 +358,16 @@ WebAuthn 要求访问域名稳定：RP ID 取自当前访问的 Host。请始终
 **Q：有现成的 Docker 镜像吗？**
 有。GitHub Actions 在推送到 `main` 或打 `v*` 标签后会自动构建 `linux/amd64` / `linux/arm64` 镜像并发布到 GHCR：`ghcr.io/crayonxiaoxin/domain-manager:latest`。用上面的 `docker-compose.ghcr.yml` 或 `docker run` 即可直接启动，无需克隆仓库。若包显示为私有，在 GHCR 包设置里改为 Public。
 
+**Q：容器启动报 `sqlite3.OperationalError: unable to open database file`？**
+宿主机挂载的 `./data` 目录属主不对，容器内非 root 用户无法写入。新版镜像启动时会尝试把 `/app/data` 自动 `chown` 给 UID/GID `10001`；若宿主机文件系统（部分 NAS / 面板挂载）不允许容器内 `chown`，请先在宿主机执行：
+
+```bash
+mkdir -p data
+chown -R 10001:10001 data
+```
+
+再重新启动容器。不要把 `data` 放在只读挂载或不支持权限的分区上。
+
 **Q：更新代码后没生效？**
 后端 `.py` 改动需重启服务 / 容器。前端 `style.css` / `i18n.js` / `app.js` 已做内容 hash 版本化：服务端会把它们的 URL 自动改写为 `/static/app.js?v=<内容hash>`，文件改动后 hash 变化、URL 随之变化，浏览器与反代会重新拉取，**普通刷新即可生效，无需强制刷新或清缓存**。带 `?v=` 的资源可长缓存，不带版本号的资源仍禁止缓存。
 
@@ -459,6 +469,7 @@ domain-manager/
 ├── static/            # 前端页面、样式、脚本、多语言、品牌图标 logo.svg
 ├── docs/screenshots/  # README 用脱敏截图
 ├── data/              # 运行时数据（数据库 / 配置 / 会话 / 汇率缓存），需持久化，已 gitignore
+├── docker-entrypoint.sh      # 启动时修正 data 权限并降权到 appuser
 ├── Dockerfile
 ├── docker-compose.yml        # 本地构建部署
 ├── docker-compose.ghcr.yml    # 使用 GHCR 已发布镜像部署

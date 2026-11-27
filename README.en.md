@@ -131,7 +131,7 @@ python3 server.py
 
 ## 2. Docker Deployment (Recommended)
 
-The project ships a `Dockerfile` and `docker-compose.yml`. The image is based on `python:3.13-slim` and runs as a non-root user. A GitHub Actions workflow also builds and publishes multi-architecture images (`linux/amd64` and `linux/arm64`) to GitHub Container Registry (GHCR).
+The project ships a `Dockerfile` and `docker-compose.yml`. The image is based on `python:3.13-slim`, fixes permissions on the mounted data directory at startup, and then drops to a non-root user. A GitHub Actions workflow also builds and publishes multi-architecture images (`linux/amd64` and `linux/arm64`) to GitHub Container Registry (GHCR).
 
 ### Use the published image (fastest, no clone needed)
 
@@ -358,6 +358,16 @@ When using an HTTPS reverse proxy without `COOKIE_SECURE=1`, the cookie will not
 **Q: Is there a prebuilt Docker image?**
 Yes. GitHub Actions automatically builds `linux/amd64` / `linux/arm64` images and publishes them to GHCR on every push to `main` or `v*` tag: `ghcr.io/crayonxiaoxin/domain-manager:latest`. Use the `docker-compose.ghcr.yml` above or the `docker run` command to start instantly without cloning the repository. If the package shows as private, change its visibility to Public in the GHCR package settings.
 
+**Q: The container exits with `sqlite3.OperationalError: unable to open database file`?**
+The mounted `./data` directory on the host has the wrong owner, so the non-root user inside the container cannot write to it. The new image tries to `chown` `/app/data` to UID/GID `10001` at startup. If your host filesystem (some NAS / control-panel mounts) does not allow `chown` from inside the container, run this on the host first:
+
+```bash
+mkdir -p data
+chown -R 10001:10001 data
+```
+
+Then restart the container. Do not put `data` on a read-only mount or a filesystem that does not support permissions.
+
 **Q: I updated the code but nothing changed?**
 Backend `.py` changes require a service / container restart. Frontend `style.css`, `i18n.js`, and `app.js` are versioned by content hash: the server rewrites their URLs to `/static/app.js?v=<content-hash>`. When a file changes the hash changes, so the URL changes and browsers and proxies fetch it again — **a normal refresh is enough; no hard refresh or cache clearing is needed**. Assets with `?v=` can be cached for a long time; assets without a version are still served with caching disabled.
 
@@ -459,6 +469,7 @@ domain-manager/
 ├── static/            # Frontend pages, styles, scripts, i18n, brand icon logo.svg
 ├── docs/screenshots/  # Sanitized screenshots for the README
 ├── data/              # Runtime data (database / config / sessions / FX cache), must be persisted, gitignored
+├── docker-entrypoint.sh      # Fix data permissions at startup, then drop to appuser
 ├── Dockerfile
 ├── docker-compose.yml        # Local build deployment
 ├── docker-compose.ghcr.yml    # Deploy with the published GHCR image
