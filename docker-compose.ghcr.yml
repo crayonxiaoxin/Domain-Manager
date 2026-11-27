@@ -1,0 +1,25 @@
+services:
+  domain-manager:
+    image: ghcr.io/crayonxiaoxin/domain-manager:latest
+    container_name: domain-manager
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8765"
+      # HTTPS 反代时打开以下两项，否则登录 cookie 不会发送、限流取不到真实 IP
+      # COOKIE_SECURE: "1"
+      # TRUST_PROXY: "1"
+      # 可选：自定义首设令牌（不设则启动时自动生成并打印到 docker logs）
+      # SETUP_TOKEN: "your-one-time-token"
+      # 可选：额外的 Origin 白名单（逗号分隔），默认只允许同源
+      # ALLOWED_ORIGINS: "https://your-domain.com"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

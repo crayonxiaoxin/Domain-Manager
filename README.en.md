@@ -12,6 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-green.svg)](#8-technology-stack)
 [![Docker](https://img.shields.io/badge/Docker-ready-blue.svg)](#2-docker-deployment-recommended)
+[![Docker Publish](https://github.com/crayonxiaoxin/Domain-Manager/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/crayonxiaoxin/Domain-Manager/actions/workflows/docker-publish.yml)
 [![i18n](https://img.shields.io/badge/i18n-Simplified%20Chinese%20%2F%20Traditional%20Chinese%20%2F%20EN-purple.svg)](#features)
 
 </div>
@@ -130,9 +131,32 @@ python3 server.py
 
 ## 2. Docker Deployment (Recommended)
 
-The project ships a `Dockerfile` and `docker-compose.yml`. The image is based on `python:3.13-slim` and runs as a non-root user.
+The project ships a `Dockerfile` and `docker-compose.yml`. The image is based on `python:3.13-slim` and runs as a non-root user. A GitHub Actions workflow also builds and publishes multi-architecture images (`linux/amd64` and `linux/arm64`) to GitHub Container Registry (GHCR).
 
-### Using Docker Compose
+### Use the published image (fastest, no clone needed)
+
+Image: `ghcr.io/crayonxiaoxin/domain-manager:latest`
+
+```bash
+mkdir domain-manager && cd domain-manager
+docker run -d --name domain-manager \
+  -p 8765:8765 \
+  -v "$(pwd)/data:/app/data" \
+  -e HOST=0.0.0.0 \
+  --restart unless-stopped \
+  ghcr.io/crayonxiaoxin/domain-manager:latest
+```
+
+Or use the Compose file from the repository:
+
+```bash
+curl -O https://raw.githubusercontent.com/crayonxiaoxin/Domain-Manager/main/docker-compose.ghcr.yml
+docker compose -f docker-compose.ghcr.yml up -d
+```
+
+Find the first-setup token with `docker logs domain-manager`. If the GHCR package still shows as private, go to the package page and choose `Settings → Change visibility → Public` (packages published from public repositories are public by default).
+
+### Build locally / Docker Compose
 
 ```bash
 cd domain-manager
@@ -163,7 +187,7 @@ docker compose down
 | `TRUST_PROXY` | Off | Set to `1` behind a reverse proxy to take the real IP from `X-Forwarded-For` (used for rate limiting) |
 | `ALLOWED_ORIGINS` | Same-origin only | Extra Origin allowlist, comma-separated, e.g. `https://dm.example.com` |
 
-### Plain `docker run`
+### Plain `docker run` (local build)
 
 ```bash
 docker build -t domain-manager:latest .
@@ -331,6 +355,9 @@ The first is the contract price in its original currency, and the second is a ba
 **Q: I log in inside Docker and get signed out immediately?**
 When using an HTTPS reverse proxy without `COOKIE_SECURE=1`, the cookie will not be sent. Also confirm `TRUST_PROXY=1` is enabled.
 
+**Q: Is there a prebuilt Docker image?**
+Yes. GitHub Actions automatically builds `linux/amd64` / `linux/arm64` images and publishes them to GHCR on every push to `main` or `v*` tag: `ghcr.io/crayonxiaoxin/domain-manager:latest`. Use the `docker-compose.ghcr.yml` above or the `docker run` command to start instantly without cloning the repository. If the package shows as private, change its visibility to Public in the GHCR package settings.
+
 **Q: I updated the code but nothing changed?**
 Backend `.py` changes require a service / container restart. Frontend `style.css`, `i18n.js`, and `app.js` are versioned by content hash: the server rewrites their URLs to `/static/app.js?v=<content-hash>`. When a file changes the hash changes, so the URL changes and browsers and proxies fetch it again — **a normal refresh is enough; no hard refresh or cache clearing is needed**. Assets with `?v=` can be cached for a long time; assets without a version are still served with caching disabled.
 
@@ -433,9 +460,13 @@ domain-manager/
 ├── docs/screenshots/  # Sanitized screenshots for the README
 ├── data/              # Runtime data (database / config / sessions / FX cache), must be persisted, gitignored
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml        # Local build deployment
+├── docker-compose.ghcr.yml    # Deploy with the published GHCR image
+├── .github/workflows/
+│   └── docker-publish.yml     # Build and push multi-arch image to GHCR
 ├── LICENSE            # MIT License
-└── README.md
+├── README.md
+└── README.en.md
 ```
 
 ---

@@ -12,6 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-green.svg)](#八技术栈)
 [![Docker](https://img.shields.io/badge/Docker-ready-blue.svg)](#二docker-部署推荐)
+[![Docker Publish](https://github.com/crayonxiaoxin/Domain-Manager/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/crayonxiaoxin/Domain-Manager/actions/workflows/docker-publish.yml)
 [![i18n](https://img.shields.io/badge/i18n-简中%20%2F%20繁中%20%2F%20EN-purple.svg)](#功能一览)
 
 </div>
@@ -130,9 +131,32 @@ python3 server.py
 
 ## 二、Docker 部署（推荐）
 
-项目自带 `Dockerfile` 与 `docker-compose.yml`，镜像基于 `python:3.13-slim`，以非 root 用户运行。
+项目自带 `Dockerfile` 与 `docker-compose.yml`，镜像基于 `python:3.13-slim`，以非 root 用户运行。同时通过 GitHub Actions 自动构建并发布镜像到 GitHub Container Registry（GHCR），支持 `linux/amd64` 与 `linux/arm64`。
 
-### 用 docker compose
+### 使用已发布镜像（最快，无需克隆仓库）
+
+镜像地址：`ghcr.io/crayonxiaoxin/domain-manager:latest`
+
+```bash
+mkdir domain-manager && cd domain-manager
+docker run -d --name domain-manager \
+  -p 8765:8765 \
+  -v "$(pwd)/data:/app/data" \
+  -e HOST=0.0.0.0 \
+  --restart unless-stopped \
+  ghcr.io/crayonxiaoxin/domain-manager:latest
+```
+
+或使用仓库里的 compose 文件：
+
+```bash
+curl -O https://raw.githubusercontent.com/crayonxiaoxin/Domain-Manager/main/docker-compose.ghcr.yml
+docker compose -f docker-compose.ghcr.yml up -d
+```
+
+首次设置令牌用 `docker logs domain-manager` 查看。若 GHCR 包仍显示为私有，进入包页面 `Settings → Change visibility → Public`（公开仓库推送的包默认应为公开）。
+
+### 本地构建 / docker compose
 
 ```bash
 cd domain-manager
@@ -163,7 +187,7 @@ docker compose down
 | `TRUST_PROXY` | 关闭 | 反代后设为 `1`，从 `X-Forwarded-For` 取真实 IP（限流用） |
 | `ALLOWED_ORIGINS` | 同源 | 额外 Origin 白名单，逗号分隔，如 `https://dm.example.com` |
 
-### 纯 docker run
+### 纯 docker run（本地构建）
 
 ```bash
 docker build -t domain-manager:latest .
@@ -331,6 +355,9 @@ WebAuthn 要求访问域名稳定：RP ID 取自当前访问的 Host。请始终
 **Q：Docker 里登录后马上掉线？**
 走 HTTPS 反代时没开 `COOKIE_SECURE=1` 会导致 Cookie 不发送；同时确认 `TRUST_PROXY=1` 已开。
 
+**Q：有现成的 Docker 镜像吗？**
+有。GitHub Actions 在推送到 `main` 或打 `v*` 标签后会自动构建 `linux/amd64` / `linux/arm64` 镜像并发布到 GHCR：`ghcr.io/crayonxiaoxin/domain-manager:latest`。用上面的 `docker-compose.ghcr.yml` 或 `docker run` 即可直接启动，无需克隆仓库。若包显示为私有，在 GHCR 包设置里改为 Public。
+
 **Q：更新代码后没生效？**
 后端 `.py` 改动需重启服务 / 容器。前端 `style.css` / `i18n.js` / `app.js` 已做内容 hash 版本化：服务端会把它们的 URL 自动改写为 `/static/app.js?v=<内容hash>`，文件改动后 hash 变化、URL 随之变化，浏览器与反代会重新拉取，**普通刷新即可生效，无需强制刷新或清缓存**。带 `?v=` 的资源可长缓存，不带版本号的资源仍禁止缓存。
 
@@ -433,9 +460,13 @@ domain-manager/
 ├── docs/screenshots/  # README 用脱敏截图
 ├── data/              # 运行时数据（数据库 / 配置 / 会话 / 汇率缓存），需持久化，已 gitignore
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml        # 本地构建部署
+├── docker-compose.ghcr.yml    # 使用 GHCR 已发布镜像部署
+├── .github/workflows/
+│   └── docker-publish.yml     # 自动构建并推送多架构镜像到 GHCR
 ├── LICENSE            # MIT 许可证
-└── README.md
+├── README.md
+└── README.en.md
 ```
 
 ---
