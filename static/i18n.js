@@ -393,6 +393,8 @@ const I18N_ROWS = [
   ['filter.viewSaved', '已保存视图「{name}」', '已儲存視圖「{name}」', 'View "{name}" saved'],
   ['sort.expireAsc', '到期最近', '到期最近', 'Expiry: soonest'],
   ['sort.expireDesc', '到期最远', '到期最遠', 'Expiry: furthest'],
+  ['sort.sslExpireAsc', 'SSL 到期最近', 'SSL 到期最近', 'SSL expiry: soonest'],
+  ['sort.sslExpireDesc', 'SSL 到期最远', 'SSL 到期最遠', 'SSL expiry: furthest'],
   ['sort.costDesc', '价格最高', '價格最高', 'Cost: highest'],
   ['sort.domainAsc', '域名 A-Z', '網域 A-Z', 'Domain A-Z'],
 

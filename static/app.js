@@ -924,6 +924,22 @@ function filteredDomains() {
   const expireKey = (x) => x.expire_date || '9999-12-31';
   if (sort === 'expire_asc') items.sort((a, b) => expireKey(a).localeCompare(expireKey(b)));
   if (sort === 'expire_desc') items.sort((a, b) => expireKey(b).localeCompare(expireKey(a)));
+  // SSL 到期日：无 SSL 数据的域名始终排末尾（升降序皆是），避免空值干扰判断
+  const sslKey = (x) => x.ssl_expire_date || '';
+  if (sort === 'ssl_expire_asc') items.sort((a, b) => {
+    const av = sslKey(a), bv = sslKey(b);
+    if (!av && !bv) return 0;
+    if (!av) return 1;
+    if (!bv) return -1;
+    return av.localeCompare(bv);
+  });
+  if (sort === 'ssl_expire_desc') items.sort((a, b) => {
+    const av = sslKey(a), bv = sslKey(b);
+    if (!av && !bv) return 0;
+    if (!av) return 1;
+    if (!bv) return -1;
+    return bv.localeCompare(av);
+  });
   if (sort === 'cost_desc') items.sort((a, b) => (Number(b.renewal_cost) || 0) - (Number(a.renewal_cost) || 0));
   if (sort === 'domain_asc') items.sort((a, b) => String(a.domain).localeCompare(String(b.domain)));
   return items;
