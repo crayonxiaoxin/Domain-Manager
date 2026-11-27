@@ -1,6 +1,10 @@
 <div align="center">
 
+<img src="static/logo.svg" alt="Domain Manager 项目图标" width="96" height="96">
+
 # Domain Manager · 域名资产台
+
+简体中文 · [English](README.en.md)
 
 **自托管优先、零第三方依赖的域名资产管理台账。**
 
