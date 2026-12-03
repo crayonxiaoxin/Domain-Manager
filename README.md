@@ -374,6 +374,26 @@ chown -R 10001:10001 data
 
 再重新启动容器。不要把 `data` 放在只读挂载或不支持权限的分区上。
 
+**Q：部署几天后网页又变成「首次访问设置密码」，且 `/api/health` 返回 500 / `PermissionError`？**
+这几乎一定是 `data/` 目录或其中文件的属主被改回 root（常见于宝塔文件管理、宿主机定时任务、用旧镜像重建容器）。**先不要重新设置密码**，否则可能覆盖原来的 `auth.json`。在宿主机执行：
+
+```bash
+cd <你的 compose 目录>
+chown -R 10001:10001 data
+chmod -R u+rwX data
+docker pull ghcr.io/crayonxiaoxin/domain-manager:latest
+docker compose -f docker-compose.ghcr.yml up -d --force-recreate
+```
+
+再用应用用户核对权限：
+
+```bash
+docker exec -u 10001 domain-manager sh -c 'id; ls -lan /app/data'
+docker exec -u 10001 domain-manager python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8765/api/health').read().decode())"
+```
+
+新版健康检查已不依赖 `data/config.json`，不会再因权限异常返回 500；读取 `auth.json` 失败时日志会打印明确原因，登录页也会提示权限异常，而不是静默变成首次设置页。
+
 **Q：更新代码后没生效？**
 后端 `.py` 改动需重启服务 / 容器。前端 `style.css` / `i18n.js` / `app.js` 已做内容 hash 版本化：服务端会把它们的 URL 自动改写为 `/static/app.js?v=<内容hash>`，文件改动后 hash 变化、URL 随之变化，浏览器与反代会重新拉取，**普通刷新即可生效，无需强制刷新或清缓存**。带 `?v=` 的资源可长缓存，不带版本号的资源仍禁止缓存。
 

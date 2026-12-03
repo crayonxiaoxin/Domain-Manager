@@ -374,6 +374,26 @@ chown -R 10001:10001 data
 
 Then restart the container. Do not put `data` on a read-only mount or a filesystem that does not support permissions.
 
+**Q: After a few days the page shows "first visit / set password" again and `/api/health` returns 500 / `PermissionError`?**
+Almost always the `data/` directory or one of its files was changed back to root ownership (common with BT panel file manager, host scheduled tasks, or recreating the container from an older image). **Do not set a new password yet** — that may overwrite the original `auth.json`. On the host, run:
+
+```bash
+cd <your compose directory>
+chown -R 10001:10001 data
+chmod -R u+rwX data
+docker pull ghcr.io/crayonxiaoxin/domain-manager:latest
+docker compose -f docker-compose.ghcr.yml up -d --force-recreate
+```
+
+Then verify as the app user:
+
+```bash
+docker exec -u 10001 domain-manager sh -c 'id; ls -lan /app/data'
+docker exec -u 10001 domain-manager python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8765/api/health').read().decode())"
+```
+
+Newer images make the health check independent of `data/config.json`, so it no longer returns 500 on permission errors. When `auth.json` cannot be read, the log now prints the exact reason and the login page shows a permission warning instead of silently falling back to the first-setup screen.
+
 **Q: I updated the code but nothing changed?**
 Backend `.py` changes require a service / container restart. Frontend `style.css`, `i18n.js`, and `app.js` are versioned by content hash: the server rewrites their URLs to `/static/app.js?v=<content-hash>`. When a file changes the hash changes, so the URL changes and browsers and proxies fetch it again — **a normal refresh is enough; no hard refresh or cache clearing is needed**. Assets with `?v=` can be cached for a long time; assets without a version are still served with caching disabled.
 

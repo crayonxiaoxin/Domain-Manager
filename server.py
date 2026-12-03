@@ -323,10 +323,13 @@ class Handler(BaseHTTPRequestHandler):
                         "needs_setup_token": not configured,
                         "totp_enabled": auth.totp_status()["enabled"],
                         "passkey": auth.passkey_public_status(),
+                        "data_error": bool(auth.load_error()),
                     })
                     return
                 if path == "/api/health":
-                    self._send_json({"ok": True, "time": config.local_now_str()})
+                    # 健康检查不依赖 data/config.json，避免权限异常时容器被误判为不健康。
+                    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="seconds")
+                    self._send_json({"ok": True, "time": now})
                     return
                 if path == "/api/auth/totp/status":
                     if not self._require_auth():
@@ -391,6 +394,9 @@ class Handler(BaseHTTPRequestHandler):
         body = self._read_json()
         try:
             if path == "/api/auth/setup":
+                if auth.load_error():
+                    self._send_json({"error": "数据目录权限异常，请先修复 data/ 权限后再初始化（详见容器日志）"}, 500)
+                    return
                 try:
                     ok = auth.setup(str(body.get("password", "")),
                                     str(body.get("setup_token", "")))

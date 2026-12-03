@@ -37,6 +37,7 @@ SESSION_TTL = 7 * 24 * 3600  # 7 天
 MAX_LOGIN_ATTEMPTS = 5
 LOGIN_LOCK_SECONDS = 15 * 60
 _lock = threading.RLock()
+_last_load_error = ""
 _login_attempts: Dict[str, Dict[str, float]] = {}
 # Passkey 挑战值：token -> {value, kind, expires, user_verified}
 _passkey_challenges: Dict[str, Dict[str, Any]] = {}
@@ -61,7 +62,9 @@ _DEFAULT: Dict[str, Any] = {
 
 
 def _load() -> Dict[str, Any]:
+    global _last_load_error
     if not os.path.exists(AUTH_PATH):
+        _last_load_error = ""
         return dict(_DEFAULT, sessions={})
     try:
         with open(AUTH_PATH, "r", encoding="utf-8") as f:
@@ -74,9 +77,18 @@ def _load() -> Dict[str, Any]:
         out["totp_enabled"] = bool(out.get("totp_enabled"))
         creds = out.get("passkey_credentials")
         out["passkey_credentials"] = [c for c in creds if isinstance(c, dict)] if isinstance(creds, list) else []
+        _last_load_error = ""
         return out
-    except Exception:
+    except Exception as exc:
+        # 不能静默退化成"未配置"：那会让前端显示首次设置页并可能覆盖原凭证。
+        _last_load_error = repr(exc)
+        print(f"[认证] 读取 auth.json 失败：{exc!r}；请检查 data/ 目录权限（容器内 UID 10001）", flush=True)
         return dict(_DEFAULT, sessions={}, passkey_credentials=[])
+
+
+def load_error() -> str:
+    """最近一次读取认证数据的错误；空字符串表示正常。"""
+    return _last_load_error
 
 
 def _save(data: Dict[str, Any]) -> None:

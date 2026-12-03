@@ -41,6 +41,7 @@ const I18N_ROWS = [
   ['auth.setup', '设置访问密码', '設定訪問密碼', 'Set access password'],
   ['auth.descLogin', '请输入访问密码以查看域名资产。', '請輸入訪問密碼以查看網域資產。', 'Enter your password to view your domains.'],
   ['auth.descSetup', '首次使用，请设置密码保护你的域名资产。', '首次使用，請設定密碼保護你的網域資產。', 'Set a password to protect your domain assets.'],
+  ['auth.dataError', '数据目录权限异常，请查看容器日志并修复 data/ 权限后再初始化。', '資料目錄權限異常，請查看容器日誌並修復 data/ 權限後再初始化。', 'Data directory permission error. Check container logs and fix data/ permissions before setup.'],
   ['auth.password', '访问密码', '訪問密碼', 'Access password'],
   ['auth.confirm', '确认密码', '確認密碼', 'Confirm password'],
   ['auth.token', '首设令牌（见容器启动日志）', '首設令牌（見容器啟動日誌）', 'Setup token (see container logs)'],

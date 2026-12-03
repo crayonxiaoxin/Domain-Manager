@@ -78,7 +78,11 @@ def _deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any
 def load_config() -> Dict[str, Any]:
     with _lock:
         if not os.path.exists(CONFIG_PATH):
-            save_config(DEFAULT_CONFIG)
+            # data/ 暂时不可写时不要抛 500；用默认配置继续提供只读路由。
+            try:
+                save_config(DEFAULT_CONFIG)
+            except OSError:
+                pass
             return copy.deepcopy(DEFAULT_CONFIG)
         try:
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:

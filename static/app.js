@@ -13,6 +13,7 @@ const state = {
   authed: false,
   totpEnabled: false,
   passkeyAvailable: false,
+  dataError: false,
   settingSection: 'reminder',
   settingsDraft: {},
   activeLog: 'notify',
@@ -430,7 +431,7 @@ function showAuth(mode) {
   $('#app').classList.add('hidden');
   screen.classList.remove('hidden');
   $('#authTitle').textContent = t(setup ? 'auth.setup' : 'auth.login');
-  $('#authDesc').textContent = t(setup ? 'auth.descSetup' : 'auth.descLogin');
+  $('#authDesc').textContent = t(state.dataError ? 'auth.dataError' : (setup ? 'auth.descSetup' : 'auth.descLogin'));
   $('#authSubmit').textContent = t(setup ? 'auth.submitSetup' : 'auth.submitLogin');
   $('#authConfirmWrap').classList.toggle('hidden', !setup);
   $('#authConfirm').required = setup;
@@ -519,6 +520,7 @@ async function checkAuth() {
     const status = await api('/api/auth/status');
     state.totpEnabled = !!status.totp_enabled;
     state.passkeyAvailable = !!(status.passkey && status.passkey.available);
+    state.dataError = !!status.data_error;
     if (!status.configured) { showAuth('setup'); return false; }
     if (!status.authenticated) { showAuth('login'); return false; }
     state.authed = true;
